@@ -153,7 +153,7 @@ M.passes = (p, f, day) => {
   f = f || {};
   if (f.rain && p.indoor === "no") return false;
   if (f.easy && p.effort >= 3) return false;
-  if (f.free && (M.family(p, day) !== 0 || p.type === "stazione")) return false;
+  if (f.free && (M.family(p, day) !== 0 || p.type === "stazione" || p.type === "negozio")) return false;
   if (f.kid && !(p.fitKid >= 2)) return false;
   if (f.teen && !(p.fitTeen >= 2)) return false;
   if (f.top && p.priority > 1) return false;
@@ -227,7 +227,7 @@ M.suggest = c => {
     if (n >= pace.n) break;
     let best = null;
     for (const p of c.places) {
-      if (used.has(p.id) || p.noAuto || !M.passes(p, hard, day)) continue;
+      if (used.has(p.id) || p.noAuto || (p.type === "negozio" && !(f.tags || []).includes("shopping")) || !M.passes(p, hard, day)) continue; // i negozi entrano nella proposta solo se si sceglie l'interesse Shopping
       const leg = M.route(cur, p, t, day, o), dur = Math.max(15, Math.round((p.duration || 45) * pace.k / 5) * 5), st = M.open(p, day, t + leg.min, dur);
       if (st.ok === false || st.wait > (st.slot != null ? 30 : 15) || (st.left && st.left < dur * .6)) continue;
       const arr = t + leg.min + (st.wait || 0), end = arr + Math.min(dur, st.left || dur);

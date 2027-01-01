@@ -139,6 +139,12 @@ mappa: u => '<defs>' + G(u + "m", [[0, "#FFFFFF"], [1, "#E3E9F0"]]) + G(u + "p",
  '<path d="M8 26l26-8 32 10 26-8v58l-26 8-32-10-26 8z" fill="url(#' + u + 'm)"/><path d="M34 18v58M66 28v58" stroke="#C7D0DB" stroke-width="2"/>' +
  '<path d="M14 62c10-8 18 4 28-4s14-14 22-8 14 0 22-8" stroke="#1583D6" stroke-width="3" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>' +
  '<path d="M56 8c-9 0-16 7-16 16 0 12 16 28 16 28s16-16 16-28c0-9-7-16-16-16z" fill="url(#' + u + 'p)"/><circle cx="56" cy="24" r="6" fill="#fff"/>',
+borsa: u => '<defs>' + G(u + "b", [[0, "#FF9A76"], [1, "#D8432F"]]) + G(u + "s", [[0, "#FFF2A8"], [1, "#F3B61F"]]) + '</defs>' +
+ '<path d="M36 36v-8a14 14 0 0 1 28 0v8" fill="none" stroke="#7A2418" stroke-width="5" stroke-linecap="round"/>' +
+ '<path d="M19 34h62l6 50a8 8 0 0 1-8 9H21a8 8 0 0 1-8-9z" fill="url(#' + u + 'b)"/>' +
+ '<path d="M19 34h62l1.6 13H17.4z" fill="#fff" fill-opacity=".22"/>' +
+ '<circle cx="36" cy="45" r="3.6" fill="#7A2418"/><circle cx="64" cy="45" r="3.6" fill="#7A2418"/>' +
+ '<path d="M50 54l4.4 9 9.9 1.4-7.2 7 1.7 9.8L50 76.6l-8.8 4.6 1.7-9.8-7.2-7 9.9-1.4z" fill="url(#' + u + 's)"/>',
 stella: u => '<defs>' + G(u + "s", [[0, "#FFF2A8"], [1, "#F3B61F"]]) + G(u + "n", [[0, "#2B3A7A"], [1, "#141B42"]]) + '</defs>' +
  '<rect x="6" y="6" width="88" height="88" rx="22" fill="url(#' + u + 'n)"/><path d="M14 80 50 52l36 28v8H14z" fill="#8E4A2A"/><path d="M26 88V72l24-18 24 18v16z" fill="#F0D9A8"/><path d="M44 88V76a6 6 0 0 1 12 0v12z" fill="#5E2C16"/>' +
  '<path d="M66 12l3.5 8 8.5 1-6.5 5.8 2 8.4-7.5-4.6-7.5 4.6 2-8.4L54 21l8.5-1z" fill="url(#' + u + 's)"/><path d="M60 32 34 50" stroke="url(#' + u + 's)" stroke-width="3" stroke-linecap="round" stroke-opacity=".7"/>' +

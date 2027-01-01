@@ -259,3 +259,8 @@ textarea.copybox{width:100%;min-height:220px;border-radius:12px;border:1.5px sol
 .card ul.lgd{list-style:none;padding-left:0;gap:11px}
 .card ul.lgd li{line-height:1.75}
 .card li b{color:var(--ink)}
+
+/* riga dei link per ricontrollare: sito ufficiale, pagina social, ricerca su Google */
+.links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.card p.links,.word p.links,.line p.links{margin:10px 0 0}
+.facts+.links,.fact+.links{margin-top:12px}
