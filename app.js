@@ -95,6 +95,7 @@ function vHome() {
   return '<section class="hero">' + D.golfo() + '<div class="txt"><h2>Napoli in<br>quattro giorni</h2><p>Guida pratica per una famiglia senza auto, dal 1° al 4 gennaio 2027.</p></div></section>' + dayBar() +
     '<button class="tile" data-a="tab" data-id="itinerario" style="background:' + grad("#C8372D") + ';width:100%;min-height:104px;margin-bottom:6px"><b>Crea il tuo itinerario</b><small>Scegli da dove parti e aggiungi le tappe, oppure fatti fare una proposta</small>' + ill("mappa") + '</button>' +
     '<button class="tile" data-a="tab" data-id="aiuto" style="background:' + grad("#1583D6") + ';width:100%;min-height:84px;margin:6px 0"><b>Come si usa la guida</b><small>Due minuti: dove trovare le cose e come creare la giornata</small>' + ill("libro") + '</button>' +
+    '<div class="startcard"><span class="pin" style="background:linear-gradient(145deg,#2E9BE8,#0F5EA8)">' + ic("copy") + '</span><div class="grow"><small>Da stampare o da tenere sul telefono' + (PDFI.mb ? " · " + PDFI.mb + " MB" : "") + '</small><b>La guida in PDF</b></div>' + pdfBtn(onSite ? "Scarica" : "Apri ↗", "btn sm") + '</div>' +
     '<h3 class="sec">Da prenotare prima</h3><p class="secsub">Nei giorni di festa i posti finiscono: questi vanno fissati in anticipo.</p>' + blocks(G.book, "#C8372D") +
     '<h3 class="sec">La città, zona per zona</h3><p class="secsub">' + n + ' luoghi in ' + G.zones.length + ' zone. Tocca una zona per vedere cosa c\'è.</p><div class="grid">' +
     G.zones.map(z => { const k = G.places.filter(p => p.zone === z.id).length; return '<button class="tile" data-a="zone" data-id="' + z.id + '" style="background:' + grad(z.color) + '"><b>' + esc(z.short) + '</b><small>' + k + (k === 1 ? " luogo" : " luoghi") + '</small>' + ill(z.ill) + '</button>'; }).join("") + '</div>' +
@@ -354,6 +355,13 @@ function vGite() {
 }
 
 /* ---------- impaginazione ---------- */
+/* ---------- il PDF ---------- */
+/* Il PDF sta sul sito, accanto alla pagina. Da lì si scarica; da altrove (artefatto, file singolo) si apre con l'indirizzo completo.
+   GUIDA_PDF lo scrive fai-sito.js: versione (per non ricevere una copia vecchia) e peso del file. */
+const SITO = "https://marcozcn86.github.io/napoli-in-famiglia/", PDFN = "Napoli-in-famiglia.pdf", PDFI = window.GUIDA_PDF || {};
+const onSite = (() => { try { return location.origin + location.pathname.replace(/[^/]*$/, "") === SITO; } catch (e) { return false; } })();
+const pdfBtn = (label, cls) => '<a class="' + cls + '" href="' + SITO + PDFN + (PDFI.v ? "?v=" + PDFI.v : "") + '" target="_blank" rel="noopener"' + (onSite ? ' download="' + PDFN + '"' : "") + '>' + label + '</a>';
+
 /* ---------- Come si usa ---------- */
 /* la posizione del telefono si può chiedere solo su un sito https aperto direttamente (non dentro un riquadro, non da file) */
 const canGeo = () => { try { return !!navigator.geolocation && window.isSecureContext === true && window.top === window.self; } catch (e) { return false; } };
@@ -421,7 +429,7 @@ function vAiuto() {
       `I dati sono stati raccolti il ` + esc(G.updatedText) + `. Posti liberi, orari e prezzi possono cambiare: il sito ufficiale di ogni luogo è nella sua scheda.`,
       `I link a Maps, siti ufficiali e prenotazioni si aprono in una nuova scheda e hanno bisogno di internet.`,
       `Se il telefono usa il tema scuro, anche la guida diventa scura.`,
-      `Esiste anche la versione in PDF, da stampare o da tenere sul telefono: ha le stesse schede e, al posto del creatore di itinerari, tabelle e pagine da compilare a mano.`].map(l => '<li>' + l + '</li>').join("") + '</ul></div>' + foot();
+      `Esiste anche la versione in PDF, da stampare o da tenere sul telefono: ha le stesse schede e, al posto del creatore di itinerari, tabelle e pagine da compilare a mano.`].map(l => '<li>' + l + '</li>').join("") + '</ul><p style="margin-top:12px">' + pdfBtn(ic("copy") + (onSite ? "Scarica il PDF" : "Apri il PDF ↗"), "btn sm") + '</p></div>' + foot();
 }
 
 const VIEWS = { home: vHome, itinerario: vItinerario, luoghi: vLuoghi, mangiare: vMangiare, muoversi: vMuoversi, eta: vEta, curiosita: vCuriosita, pratico: vPratico, gite: vGite, aiuto: vAiuto };
