@@ -321,9 +321,9 @@ function vEta() {
 
 /* ---------- Curiosità ---------- */
 function vCuriosita() {
-  const P = G.practical, col = { leggenda: "#8E5CF0", storia: "#C8372D", simbolo: "#F3B61F", scorcio: "#1583D6" };
+  const P = G.practical, col = { leggenda: "#8E5CF0", storia: "#C8372D", simbolo: "#F3B61F", scorcio: "#1583D6", mistero: "#3B2F6B" };
   return band("#8E5CF0", "Curiosità e leggende", "Storie da raccontare mentre si cammina: fanno passare la stanchezza meglio di un gelato.", "corno") +
-    '<h3 class="sec">Leggende, simboli e scorci</h3>' + (P.legends || []).map(l => '<div class="word" style="--c:' + (col[l.kind] || "#8E5CF0") + '"><b>' + esc(l.title) + '</b><i>' + esc(l.kind || "") + '</i><p>' + esc(l.text) + '</p>' + (l.place ? '<p style="font-weight:700">' + esc(l.place) + '</p>' : "") + (https(l.src) ? '<p class="src">Fonte: ' + a(l.src, esc(host(l.src))) + '</p>' : "") + '</div>').join("") +
+    '<h3 class="sec">Leggende, simboli e scorci</h3>' + (P.legends || []).map(l => '<div class="word" style="--c:' + (col[l.kind] || "#8E5CF0") + '"><b>' + esc(l.title) + '</b><i>' + esc(l.kind || "") + '</i><p>' + esc(l.text) + '</p>' + (l.place ? '<p style="font-weight:700">' + esc(l.place) + '</p>' : "") + (https(l.url) ? '<p>' + a(l.url, "Sito ufficiale ↗", "btn sm") + '</p>' : "") + (https(l.src) ? '<p class="src">Fonte: ' + a(l.src, esc(host(l.src))) + '</p>' : "") + '</div>').join("") +
     '<h3 class="sec">Modi di dire utili</h3>' + (P.phrases || []).map(p => '<div class="word" style="--c:#1583D6"><b>' + esc(p.say) + '</b><p>' + esc(p.mean) + '</p></div>').join("") + foot();
 }
 
