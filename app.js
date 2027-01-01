@@ -42,18 +42,18 @@ const KEY = "guida-napoli-v1";
 const mkPlan = () => ({ t0: "9:30", stops: [], back: true, start: null });
 const today = () => { const d = new Date(); return d.getFullYear() === 2027 && d.getMonth() === 0 && d.getDate() <= 4 ? d.getDate() : 1; };
 const S = {
-  tab: "home", day: today(), base: null, mode: "manuale", speed: 3.8, seed: 0,
+  tab: "home", day: today(), base: null, mode: "manuale", speed: 3.8, seed: 0, eta: "kid",
   plans: { 1: mkPlan(), 2: mkPlan(), 3: mkPlan(), 4: mkPlan() },
   auto: { t1: "18:30", pace: "medio", who: ["kid", "teen", "adult"], tags: [], rain: false, easy: false, top: false, budget: "libero", scope: "citta", lunch: true, snack: true, dinner: false },
   fl: { zone: "", openNow: false, rain: false, free: false, kid: false, teen: false, top: false, tag: "", q: "" },
   ff: { cat: "", zone: "", openNow: false, cheap: false, gf: false, q: "" },
-  sheet: null, add: { kind: "place", at: null, f: { openNow: true }, q: "" }, sq: "", toast: ""
+  sheet: null, add: { kind: "place", at: null, f: { openNow: true }, q: "" }, sq: "", toast: "", open: {}, accNew: null
 };
-const kept = () => ({ day: S.day, base: S.base, mode: S.mode, speed: S.speed, plans: S.plans, auto: S.auto });
+const kept = () => ({ day: S.day, base: S.base, mode: S.mode, speed: S.speed, plans: S.plans, auto: S.auto, eta: S.eta });
 function merge(d) {
   if (!d || typeof d !== "object") return;
   if (d.base && typeof d.base.lat === "number") S.base = d.base;
-  if (d.mode) S.mode = d.mode; if (d.speed) S.speed = d.speed;
+  if (d.mode) S.mode = d.mode; if (d.speed) S.speed = d.speed; if (d.eta === "kid" || d.eta === "teen") S.eta = d.eta;
   if (d.auto) Object.assign(S.auto, d.auto);
   if (d.plans) for (const k of [1, 2, 3, 4]) { const p = d.plans[k]; if (!p) continue; S.plans[k] = Object.assign(mkPlan(), p, { stops: (p.stops || []).filter(s => IT[s.id]) }); }
 }
@@ -92,19 +92,29 @@ function block(b, color) {
     (https(b.url) || b.q ? links({ url: b.url, urlLabel: b.urlLabel || (b.url ? host(b.url) : "") }, b.q) : "") + (https(b.src) && b.src !== b.url ? '<p class="src">Fonte: ' + a(b.src, esc(host(b.src))) + '</p>' : "") + '</div>';
 }
 const blocks = (arr, color) => (arr || []).map(b => block(b, color)).join("");
+/* sezione a scomparsa, chiusa di partenza: il titolo si tocca per aprire e richiudere.
+   S.open ricorda quelle aperte finché la pagina resta aperta; non si salva, così a ogni visita si riparte da chiuse.
+   title e sub sono già HTML sicuro; n = numero di voci (facoltativo); color = colore del bordo; senza contenuto non disegna niente */
+function acc(key, title, body, n, color, sub) {
+  if (!body) return "";
+  const on = !!S.open[key];
+  return '<section class="acc' + (on ? " on" : "") + (S.accNew === key ? " new" : "") + '" id="acc-' + key + '"' + (color ? ' style="--c:' + color + '"' : "") + '>' +
+    '<button class="acch" data-a="acc" data-k="' + key + '" aria-expanded="' + on + '"><span class="acct">' + title + '</span>' + (n != null ? '<span class="accn">' + n + '</span>' : "") + ic("chev", "chev") + '</button>' +
+    (on ? '<div class="accb">' + (sub ? '<p class="secsub">' + sub + '</p>' : "") + body + ((n || 0) > 4 || body.length > 6000 ? '<button class="accx" data-a="acc" data-k="' + key + '" data-up="1">' + ic("up") + 'Chiudi «' + title + '»</button>' : "") + '</div>' : "") + '</section>';
+}
 const foot = () => '<p class="foot"><b>Dati raccolti il ' + esc(G.updatedText) + '.</b> Orari, prezzi e aperture festive cambiano: dove leggi «da ricontrollare» la data non è confermata da una fonte ufficiale. Prima di muoverti guarda sempre il sito del luogo. I tempi di viaggio sono stime: per il percorso preciso usa il pulsante Maps.</p>';
 
 /* ---------- Inizio ---------- */
 function vHome() {
   const n = G.places.length, f = G.food.length;
   return '<section class="hero">' + D.golfo() + '<div class="txt"><h2>Napoli in<br>quattro giorni</h2><p>Guida pratica per una famiglia senza auto, dal 1° al 4 gennaio 2027.</p></div></section>' + dayBar() +
-    '<button class="tile" data-a="tab" data-id="itinerario" style="background:' + grad("#C8372D") + ';width:100%;min-height:104px;margin-bottom:6px"><b>Crea il tuo itinerario</b><small>Scegli da dove parti e aggiungi le tappe, oppure fatti fare una proposta</small>' + ill("mappa") + '</button>' +
-    '<button class="tile" data-a="tab" data-id="aiuto" style="background:' + grad("#1583D6") + ';width:100%;min-height:84px;margin:6px 0"><b>Come si usa la guida</b><small>Due minuti: dove trovare le cose e come creare la giornata</small>' + ill("libro") + '</button>' +
+    '<button class="tile" data-a="tab" data-id="itinerario" style="background:' + grad("#C8372D") + ';width:100%;min-height:86px;margin-bottom:6px"><b>Crea il tuo itinerario</b><small>Scegli da dove parti e aggiungi le tappe, oppure fatti fare una proposta</small>' + ill("mappa") + '</button>' +
+    '<button class="tile" data-a="tab" data-id="aiuto" style="background:' + grad("#1583D6") + ';width:100%;min-height:70px;margin:6px 0"><b>Come si usa la guida</b><small>Due minuti: dove trovare le cose e come creare la giornata</small>' + ill("libro") + '</button>' +
     '<div class="startcard"><span class="pin" style="background:linear-gradient(145deg,#2E9BE8,#0F5EA8)">' + ic("copy") + '</span><div class="grow"><small>Da stampare o da tenere sul telefono' + (PDFI.mb ? " · " + PDFI.mb + " MB" : "") + '</small><b>La guida in PDF</b></div>' + pdfBtn(onSite ? "Scarica" : "Apri ↗", "btn sm") + '</div>' +
-    '<h3 class="sec">Da prenotare prima</h3><p class="secsub">Nei giorni di festa i posti finiscono: questi vanno fissati in anticipo.</p>' + blocks(G.book, "#C8372D") +
+    acc("home-book", "Da prenotare prima", blocks(G.book, "#C8372D"), (G.book || []).length, "#C8372D", "Nei giorni di festa i posti finiscono: questi vanno fissati in anticipo.") +
+    acc("home-orient", "Come è fatta Napoli", blocks(G.orient), (G.orient || []).length, "#1583D6") +
     '<h3 class="sec">La città, zona per zona</h3><p class="secsub">' + n + ' luoghi in ' + G.zones.length + ' zone. Tocca una zona per vedere cosa c\'è.</p><div class="grid">' +
     G.zones.map(z => { const k = G.places.filter(p => p.zone === z.id).length; return '<button class="tile" data-a="zone" data-id="' + z.id + '" style="background:' + grad(z.color) + '"><b>' + esc(z.short) + '</b><small>' + k + (k === 1 ? " luogo" : " luoghi") + '</small>' + ill(z.ill) + '</button>'; }).join("") + '</div>' +
-    '<h3 class="sec">Come è fatta Napoli</h3>' + blocks(G.orient) +
     '<h3 class="sec">Il resto della guida</h3><div class="grid">' +
     [["mangiare", "Mangiare", f + " indirizzi", "pizza", "#E0762B"], ["muoversi", "Muoversi", "Metro, funicolari, biglietti", "funicolare", "#1C5FB8"], ["eta", "Per età", "Bimba e ragazzi", "pallone", "#1583D6"], ["curiosita", "Curiosità", "Leggende e modi di dire", "corno", "#8E5CF0"], ["pratico", "Pratico", "Pioggia, sicurezza, numeri utili", "scudo", "#2F9E6B"], ["gite", "Gite", "Ercolano, Pompei, Caserta", "treno", "#7E57C2"]]
       .map(t => '<button class="tile" data-a="tab" data-id="' + t[0] + '" style="background:' + grad(t[4]) + '"><b>' + t[1] + '</b><small>' + t[2] + '</small>' + ill(t[3]) + '</button>').join("") + '</div>' + foot();
@@ -115,8 +125,9 @@ function listPlaces() {
   const f = S.fl, fil = Object.assign({}, f, { zones: f.zone ? [f.zone] : null });
   const items = G.places.filter(p => M.passes(p, fil, S.day) && (!f.openNow || M.open(p, S.day).ok !== false)).sort((x, y) => x.priority - y.priority || x.name.localeCompare(y.name));
   if (!items.length) return '<div class="empty">' + ill("lanterna") + '<b>Nessun luogo con questi filtri</b><p>Togli un filtro o cambia giorno.</p></div>';
+  const flat = !!(f.q || f.zone) || items.length <= 8;   /* ricerca, zona già scelta o pochi risultati: l'elenco resta aperto */
   return '<p class="count">' + items.length + (items.length === 1 ? " luogo" : " luoghi") + ' · stato riferito a ' + esc(dayName(S.day).long) + '</p>' +
-    G.zones.map(z => { const zi = items.filter(p => p.zone === z.id); return zi.length ? '<h4 class="sub">' + esc(z.name) + '</h4>' + (f.zone || !z.intro ? "" : '<p class="prose">' + esc(z.intro) + '</p>') + zi.map(row).join("") : ""; }).join("");
+    G.zones.map(z => { const zi = items.filter(p => p.zone === z.id), rows = zi.map(row).join(""); return !zi.length ? "" : flat ? '<h4 class="sub">' + esc(z.name) + '</h4>' + rows : acc("luoghi-" + z.id, esc(z.name), rows, zi.length, z.color, z.intro ? esc(z.intro) : ""); }).join("");
 }
 function vLuoghi() {
   const f = S.fl, z = ZONE[f.zone];
@@ -132,12 +143,13 @@ function listFood() {
   const f = S.ff, fil = { cat: f.cat, zones: f.zone ? [f.zone] : null, cheap: f.cheap, gf: f.gf, q: f.q };
   const items = G.food.filter(p => M.passes(p, fil, S.day) && (!f.openNow || M.open(p, S.day).ok !== false));
   if (!items.length) return '<div class="empty">' + ill("caffe") + '<b>Nessun locale con questi filtri</b><p>Togli un filtro o cambia giorno.</p></div>';
+  const flat = !!(f.q || f.cat) || items.length <= 8;   /* ricerca, categoria già scelta o pochi risultati: l'elenco resta aperto */
   return '<p class="count">' + items.length + ' locali · stato riferito a ' + esc(dayName(S.day).long) + '</p>' +
-    Object.keys(CAT).map(c => { const ci = items.filter(p => p.cat === c); return ci.length ? '<h4 class="sub">' + CAT[c] + '</h4>' + ci.map(row).join("") : ""; }).join("");
+    Object.keys(CAT).map(c => { const ci = items.filter(p => p.cat === c), rows = ci.map(row).join(""); return !ci.length ? "" : flat ? '<h4 class="sub">' + CAT[c] + '</h4>' + rows : acc("cibo-" + c, CAT[c], rows, ci.length, "#E0762B"); }).join("");
 }
 function vMangiare() {
   const f = S.ff;
-  return band("#E0762B", "Mangiare a Napoli", "Pizzerie, trattorie, street food e dolci con un budget da famiglia.", "pizza") + dayBar() + blocks(G.foodTips) +
+  return band("#E0762B", "Mangiare a Napoli", "Pizzerie, trattorie, street food e dolci con un budget da famiglia.", "pizza") + dayBar() + acc("cibo-tips", "Consigli per mangiare bene", blocks(G.foodTips), (G.foodTips || []).length, "#E0762B") +
     '<label class="searchbox">' + ic("search") + '<input id="q-cibo" type="search" placeholder="Cerca un locale o un piatto" value="' + esc(f.q) + '" data-i="ff" autocomplete="off"></label>' +
     '<div class="bar">' + select("ff-cat", "ff.cat", [["", "Tutte le categorie"]].concat(Object.keys(CAT).map(k => [k, CAT[k]])), f.cat) + select("ff-zone", "ff.zone", zoneOpts(), f.zone) + '</div>' +
     '<div class="bar">' + chip("ff", "openNow", "Aperto " + dayName(S.day).wd.toLowerCase() + " " + S.day, f.openNow, "check") + chip("ff", "cheap", "Solo €", f.cheap, "euro") + chip("ff", "gf", "Senza glutine", f.gf) + '</div>' +
@@ -302,16 +314,18 @@ function vMuoversi() {
   const lines = G.net.lines.map(l => { const sv = (G.net.service[l.id] || {})[S.day], names = l.stops.map(id => (G.net.stations.find(s => s.id === id) || {}).name).filter(Boolean);
     const when = l.closed ? '<span class="bdg no">Non in servizio</span>' : !sv ? '<span class="bdg dub">Orario di ' + d.wd.toLowerCase() + ' ' + S.day + ' da ricontrollare</span>' : !sv.length ? '<span class="bdg no">Ferma ' + d.wd.toLowerCase() + ' ' + S.day + '</span>' : '<span class="bdg ok">' + d.wd + ' ' + S.day + ': ' + sv.map(x => M.fmt(M.hm(x[0])) + '-' + M.fmt(M.hm(x[1]))).join(" e ") + '</span>';
     return '<div class="line"><span class="lb" style="background:' + esc(l.color || "#C8372D") + '">' + esc(l.badge || l.id) + '</span><div class="grow"><b>' + esc(l.name) + '</b><p>' + esc(names[0] + " → " + names[names.length - 1]) + ' · ' + names.length + ' fermate' + (l.headway ? ' · circa ogni ' + l.headway + ' min' : "") + '</p><p>' + when + '</p>' + ((G.net.serviceNotes || {})[l.id] ? '<p>' + esc(G.net.serviceNotes[l.id]) + '</p>' : "") + '<p style="font-size:13px;color:var(--muted)">' + esc(names.join(" · ")) + '</p>' + links({ url: l.url }, l.name.replace(/\s*\(.*\)/, "") + " Napoli orari") + '</div></div>'; }).join("");
+  const tix = '<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Biglietto</th><th>Prezzo</th><th>Vale</th><th>Note</th></tr></thead><tbody>' + (T.tickets || []).map(t => '<tr><td data-l="Biglietto"><b>' + esc(t.name) + '</b></td><td data-l="Prezzo">' + esc(t.price) + '</td><td data-l="Vale">' + esc(t.valid) + '</td><td data-l="Note">' + esc(t.note || "") + '</td></tr>').join("") + '</tbody></table></div>' + links({ url: T.ticketUrl, urlLabel: "Tariffe ufficiali" }, "biglietti metro bus funicolari Napoli tariffe ANM UnicoCampania") + '</div>' + blocks(T.ticketNotes, "#F3B61F");
+  const art = G.places.filter(p => (p.tags || []).includes("metroarte")), len = a => (a || []).length;
   return band("#1C5FB8", "Muoversi senza auto", "Metro, funicolari e ascensori pubblici: le salite si evitano quasi sempre.", "funicolare") + dayBar() +
-    '<h3 class="sec">Arrivare in centro</h3>' + blocks(T.arrival, "#7E57C2") +
-    '<h3 class="sec">La rete su ferro</h3><p class="secsub">Orari riferiti a ' + esc(d.long) + '. Cambia giorno qui sopra.</p>' + lines +
-    '<h3 class="sec">Biglietti</h3><div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Biglietto</th><th>Prezzo</th><th>Vale</th><th>Note</th></tr></thead><tbody>' + (T.tickets || []).map(t => '<tr><td data-l="Biglietto"><b>' + esc(t.name) + '</b></td><td data-l="Prezzo">' + esc(t.price) + '</td><td data-l="Vale">' + esc(t.valid) + '</td><td data-l="Note">' + esc(t.note || "") + '</td></tr>').join("") + '</tbody></table></div>' + links({ url: T.ticketUrl, urlLabel: "Tariffe ufficiali" }, "biglietti metro bus funicolari Napoli tariffe ANM UnicoCampania") + '</div>' + blocks(T.ticketNotes, "#F3B61F") +
-    '<h3 class="sec">Stazioni dell\'arte</h3><p class="secsub">Valgono come visita, al costo di una corsa. Con la pioggia sono un ottimo piano B.</p>' + G.places.filter(p => (p.tags || []).includes("metroarte")).map(row).join("") +
-    '<h3 class="sec">Ascensori e scale mobili</h3>' + blocks(T.lifts, "#2F9E6B") +
-    '<h3 class="sec">App utili</h3>' + blocks(T.apps) +
-    '<h3 class="sec">Taxi</h3>' + blocks(T.taxi, "#F3B61F") +
-    ((T.strikes || []).length ? '<h3 class="sec">Scioperi e modifiche</h3>' + blocks(T.strikes, "#C8372D") : "") +
-    ((T.sites || []).length ? '<h3 class="sec">Siti ufficiali da tenere a portata di mano</h3><p class="secsub">Per ricontrollare orari, avvisi e tariffe direttamente da chi gestisce il servizio.</p>' + blocks(T.sites, "#1C5FB8") : "") + foot();
+    acc("muo-arrivo", "Arrivare in centro", blocks(T.arrival, "#7E57C2"), len(T.arrival), "#7E57C2") +
+    acc("muo-rete", "La rete su ferro", lines, G.net.lines.length, "#1C5FB8", 'Orari riferiti a ' + esc(d.long) + '. Cambia giorno qui sopra.') +
+    acc("muo-biglietti", "Biglietti", tix, len(T.tickets), "#F3B61F") +
+    acc("muo-arte", "Stazioni dell'arte", art.map(row).join(""), art.length, "#C8372D", "Valgono come visita, al costo di una corsa. Con la pioggia sono un ottimo piano B.") +
+    acc("muo-salite", "Ascensori e scale mobili", blocks(T.lifts, "#2F9E6B"), len(T.lifts), "#2F9E6B") +
+    acc("muo-app", "App utili", blocks(T.apps), len(T.apps), "#1583D6") +
+    acc("muo-taxi", "Taxi", blocks(T.taxi, "#F3B61F"), len(T.taxi), "#F3B61F") +
+    acc("muo-scioperi", "Scioperi e modifiche", blocks(T.strikes, "#C8372D"), len(T.strikes), "#C8372D") +
+    acc("muo-siti", "Siti ufficiali da tenere a portata di mano", blocks(T.sites, "#1C5FB8"), len(T.sites), "#1C5FB8", "Per ricontrollare orari, avvisi e tariffe direttamente da chi gestisce il servizio.") + foot();
 }
 
 /* ---------- Per età ---------- */
@@ -319,20 +333,32 @@ function vEta() {
   const top = (key, min, n, extra) => G.places.filter(p => (p[key] || 0) >= min && (!extra || extra(p))).sort((x, y) => (y[key] || 0) - (x[key] || 0) || x.priority - y.priority).slice(0, n);
   const shops = G.places.filter(p => p.type === "negozio").sort((x, y) => x.name.localeCompare(y.name)), notShop = p => p.type !== "negozio";
   const themes = [["calcio", "Calcio e Maradona"], ["streetart", "Street art"], ["misteri", "Napoli misteriosa"], ["sotterranei", "Sottoterra"], ["tramonto", "Tramonti e foto"], ["shopping", "Negozi e giri"], ["pop", "Cultura pop"]];
-  return band("#1583D6", "Per età", "Cosa funziona davvero con una bambina di quasi 7 anni e con due ragazzi di 13 e 15.", "pallone") + dayBar() +
-    '<h3 class="sec">Per la bambina di quasi 7 anni</h3>' + blocks(G.kidTips, "#F3B61F") + '<h4 class="sub">I luoghi più adatti</h4>' + top("fitKid", 3, 12, notShop).map(row).join("") + (shops.some(p => (p.fitKid || 0) >= 3) ? '<h4 class="sub">Negozi che piacciono a lei</h4>' + shops.filter(p => (p.fitKid || 0) >= 3).map(row).join("") : "") +
-    '<h4 class="sub">Dove correre e giocare</h4>' + G.places.filter(p => (p.tags || []).some(t => t === "gioco" || t === "natura") && (p.fitKid || 0) >= 2).map(row).join("") +
-    '<h4 class="sub">Soste semplici</h4>' + G.food.filter(p => (p.fitKid || 0) >= 3).slice(0, 8).map(row).join("") +
-    '<h3 class="sec">Per i ragazzi di 13 e 15 anni</h3>' + blocks(G.teenTips, "#1583D6") + (shops.some(p => (p.fitTeen || 0) >= 2) ? '<h4 class="sub">Negozi che piacciono ai ragazzi</h4><p class="secsub">Orari dei negozi quasi mai confermati per le feste: guarda la scheda e, nel dubbio, usa «Cerca su Google».</p>' + shops.filter(p => (p.fitTeen || 0) >= 2).sort((x, y) => (y.fitTeen || 0) - (x.fitTeen || 0) || x.name.localeCompare(y.name)).map(row).join("") : "") +
-    themes.map(t => { const ps = G.places.filter(p => (p.tags || []).includes(t[0]) && notShop(p) && (p.fitTeen || 0) >= 2).sort((x, y) => (y.fitTeen || 0) - (x.fitTeen || 0) || x.priority - y.priority).slice(0, 6); return ps.length ? '<h4 class="sub">' + t[1] + '</h4>' + ps.map(row).join("") : ""; }).join("") + foot();
+  const WHO = [["kid", "Bimba", "quasi 7 anni", "pulcinella", "#F3B61F"], ["teen", "Ragazzi", "13 e 15 anni", "pallone", "#1583D6"]], teenOn = S.eta === "teen";
+  const pick = '<div class="who" role="group" aria-label="Per chi">' + WHO.map(w => '<button class="whob" data-a="eta" data-v="' + w[0] + '" aria-pressed="' + (S.eta === w[0]) + '" style="--c:' + w[4] + '"><span class="pt sm" style="background:' + grad(w[4]) + '">' + ill(w[3]) + '</span><span class="wt"><b>' + w[1] + '</b><small>' + w[2] + '</small></span></button>').join("") + '</div>';
+  const other = (v, label) => '<div class="btns" style="margin-top:26px"><button class="btn" data-a="eta" data-v="' + v + '" data-top="1">' + ic("users") + label + '</button></div>';
+  const head = band("#1583D6", "Per età", "Scegli per chi: la bambina di quasi 7 anni o i ragazzi di 13 e 15.", "pallone") + pick + dayBar();
+  const col = teenOn ? "#1583D6" : "#F3B61F", sec = (k, t, arr, sub) => acc("eta-" + S.eta + "-" + k, t, arr.map(row).join(""), arr.length, col, sub);
+  if (!teenOn) return head +
+    '<h3 class="sec">Per la bambina di quasi 7 anni</h3>' + acc("eta-kid-tips", "Consigli pratici", blocks(G.kidTips, col), (G.kidTips || []).length, col) +
+    sec("top", "I luoghi più adatti", top("fitKid", 3, 12, notShop)) + sec("negozi", "Negozi che piacciono a lei", shops.filter(p => (p.fitKid || 0) >= 3)) +
+    sec("gioco", "Dove correre e giocare", G.places.filter(p => (p.tags || []).some(t => t === "gioco" || t === "natura") && (p.fitKid || 0) >= 2)) +
+    sec("soste", "Soste semplici", G.food.filter(p => (p.fitKid || 0) >= 3).slice(0, 8)) + other("teen", "Passa ai ragazzi di 13 e 15 anni") + foot();
+  return head +
+    '<h3 class="sec">Per i ragazzi di 13 e 15 anni</h3>' + acc("eta-teen-tips", "Consigli pratici", blocks(G.teenTips, col), (G.teenTips || []).length, col) +
+    sec("negozi", "Negozi che piacciono ai ragazzi", shops.filter(p => (p.fitTeen || 0) >= 2).sort((x, y) => (y.fitTeen || 0) - (x.fitTeen || 0) || x.name.localeCompare(y.name)), "Orari dei negozi quasi mai confermati per le feste: guarda la scheda e, nel dubbio, usa «Cerca su Google».") +
+    themes.map(t => sec(t[0], t[1], G.places.filter(p => (p.tags || []).includes(t[0]) && notShop(p) && (p.fitTeen || 0) >= 2).sort((x, y) => (y.fitTeen || 0) - (x.fitTeen || 0) || x.priority - y.priority).slice(0, 6))).join("") + other("kid", "Passa alla bambina di quasi 7 anni") + foot();
 }
 
 /* ---------- Curiosità ---------- */
 function vCuriosita() {
   const P = G.practical, col = { leggenda: "#8E5CF0", storia: "#C8372D", simbolo: "#F3B61F", scorcio: "#1583D6", mistero: "#3B2F6B", pop: "#E0762B" };
+  const GR = [["leggende", "Leggende e misteri", ["leggenda", "mistero"], "#8E5CF0"], ["simboli", "Simboli della città", ["simbolo"], "#F3B61F"], ["storia", "Storia e scorci", ["storia", "scorcio"], "#C8372D"], ["pop", "Cultura pop", ["pop"], "#E0762B"]];
+  const all = P.legends || [], rest = all.filter(l => !GR.some(g => g[2].includes(l.kind)));
+  const card = l => '<div class="word" style="--c:' + (col[l.kind] || "#8E5CF0") + '"><b>' + esc(l.title) + '</b><i>' + esc(l.kind || "") + '</i><p>' + esc(l.text) + '</p>' + (l.place ? '<p style="font-weight:700">' + esc(l.place) + '</p>' : "") + links({ url: l.url, urlLabel: "Pagina ufficiale" }, qOf(l)) + (https(l.src) ? '<p class="src">Fonte: ' + a(l.src, esc(host(l.src))) + '</p>' : "") + '</div>';
   return band("#8E5CF0", "Curiosità e leggende", "Storie da raccontare mentre si cammina: fanno passare la stanchezza meglio di un gelato.", "corno") +
-    '<h3 class="sec">Leggende, simboli e scorci</h3>' + (P.legends || []).map(l => '<div class="word" style="--c:' + (col[l.kind] || "#8E5CF0") + '"><b>' + esc(l.title) + '</b><i>' + esc(l.kind || "") + '</i><p>' + esc(l.text) + '</p>' + (l.place ? '<p style="font-weight:700">' + esc(l.place) + '</p>' : "") + links({ url: l.url, urlLabel: "Pagina ufficiale" }, qOf(l)) + (https(l.src) ? '<p class="src">Fonte: ' + a(l.src, esc(host(l.src))) + '</p>' : "") + '</div>').join("") +
-    '<h3 class="sec">Modi di dire utili</h3>' + (P.phrases || []).map(p => '<div class="word" style="--c:#1583D6"><b>' + esc(p.say) + '</b><p>' + esc(p.mean) + '</p></div>').join("") + foot();
+    GR.map(g => { const ls = all.filter(l => g[2].includes(l.kind)); return acc("cur-" + g[0], g[1], ls.map(card).join(""), ls.length, g[3]); }).join("") +
+    acc("cur-altre", "Altre curiosità", rest.map(card).join(""), rest.length, "#8E5CF0") +
+    acc("cur-frasi", "Modi di dire utili", (P.phrases || []).map(p => '<div class="word" style="--c:#1583D6"><b>' + esc(p.say) + '</b><p>' + esc(p.mean) + '</p></div>').join(""), (P.phrases || []).length, "#1583D6") + foot();
 }
 
 /* ---------- Pratico ---------- */
@@ -340,26 +366,26 @@ function vPratico() {
   const P = G.practical, d = dayName(S.day);
   const rainy = G.places.filter(p => p.indoor === "si" && M.open(p, S.day).ok !== false).sort((x, y) => x.priority - y.priority || (y.fitKid || 0) - (x.fitKid || 0)).slice(0, 10);
   return band("#2F9E6B", "Consigli pratici", "Pioggia, buio presto, sicurezza, numeri utili e piccole regole locali.", "scudo") + dayBar() +
-    '<h3 class="sec">Luce e meteo</h3><div class="card"><div class="scroll"><table><thead><tr><th>Giorno</th><th>Alba</th><th>Tramonto</th></tr></thead><tbody>' + G.days.map(x => '<tr><td><b>' + esc(x.wd + " " + x.d) + '</b></td><td>' + esc((G.sun[x.d] || {}).rise || "") + '</td><td>' + esc((G.sun[x.d] || {}).set || "") + '</td></tr>').join("") + '</tbody></table></div></div>' + blocks(P.weather, "#1583D6") +
-    '<h3 class="sec">Piano B: se piove o fa freddo</h3><p class="secsub">Luoghi al coperto aperti ' + esc(d.long) + ', dai più importanti.</p>' + rainy.map(row).join("") + blocks(P.rainTips, "#1C5FB8") +
-    '<h3 class="sec">Vestiti, scarpe e ritmi</h3>' + blocks(P.gear, "#F3B61F") +
-    '<h3 class="sec">Sicurezza</h3>' + blocks(P.safety, "#C8372D") +
-    '<h3 class="sec">Numeri utili</h3>' + blocks(P.emergency, "#C8372D") +
-    '<h3 class="sec">Piccole regole locali</h3>' + blocks(P.etiquette, "#8E5CF0") +
-    ((P.events || []).length ? '<h3 class="sec">Cosa succede in questi giorni</h3>' + blocks(P.events, "#F3B61F") : "") + foot();
+    acc("pra-meteo", "Luce e meteo", '<div class="card"><div class="scroll"><table><thead><tr><th>Giorno</th><th>Alba</th><th>Tramonto</th></tr></thead><tbody>' + G.days.map(x => '<tr><td><b>' + esc(x.wd + " " + x.d) + '</b></td><td>' + esc((G.sun[x.d] || {}).rise || "") + '</td><td>' + esc((G.sun[x.d] || {}).set || "") + '</td></tr>').join("") + '</tbody></table></div></div>' + blocks(P.weather, "#1583D6"), null, "#1583D6") +
+    acc("pra-pioggia", "Piano B: se piove o fa freddo", rainy.map(row).join("") + blocks(P.rainTips, "#1C5FB8"), rainy.length, "#1C5FB8", 'Luoghi al coperto aperti ' + esc(d.long) + ', dai più importanti.') +
+    acc("pra-vestiti", "Vestiti, scarpe e ritmi", blocks(P.gear, "#F3B61F"), (P.gear || []).length, "#F3B61F") +
+    acc("pra-sicurezza", "Sicurezza", blocks(P.safety, "#C8372D"), (P.safety || []).length, "#C8372D") +
+    acc("pra-numeri", "Numeri utili", blocks(P.emergency, "#C8372D"), (P.emergency || []).length, "#C8372D") +
+    acc("pra-regole", "Piccole regole locali", blocks(P.etiquette, "#8E5CF0"), (P.etiquette || []).length, "#8E5CF0") +
+    acc("pra-eventi", "Cosa succede in questi giorni", blocks(P.events, "#F3B61F"), (P.events || []).length, "#F3B61F") + foot();
 }
 
 /* ---------- Gite ---------- */
 function vGite() {
-  return band("#7E57C2", "Gite senza auto", "Solo un'opzione in più: con quattro giorni Napoli basta e avanza.", "treno") + dayBar() + blocks(G.tripTips, "#7E57C2") +
-    (G.trips || []).map(t => '<div class="card z" style="--c:#7E57C2"><h4>' + esc(t.name) + '</h4><p>' + esc(t.verdict) + '</p><div class="facts" style="box-shadow:none;margin:10px 0 0;background:transparent">' +
+  return band("#7E57C2", "Gite senza auto", "Solo un'opzione in più: con quattro giorni Napoli basta e avanza.", "treno") + dayBar() + acc("gite-tips", "Prima di decidere", blocks(G.tripTips, "#7E57C2"), (G.tripTips || []).length, "#7E57C2") +
+    (G.trips || []).map((t, n) => acc("gite-" + n, esc(t.name), '<div class="card z" style="--c:#7E57C2"><p>' + esc(t.verdict) + '</p><div class="facts" style="box-shadow:none;margin:10px 0 0;background:transparent">' +
       factRow("train", "Come si arriva", esc(t.how), (t.travelMin ? "Circa " + M.dur(t.travelMin) + " per andare" : "") + (t.fareText ? " · " + esc(t.fareText) : "")) +
       factRow("clock", "Orari dal 1° al 4 gennaio", hoursTable(t), esc(t.hoursNote || "")) +
       factRow("euro", "Prezzi", esc(t.priceText), esc(t.priceNote || "")) +
       factRow("ticket", "Prenotazione", (t.booking === "no" ? "Non serve" : t.booking ? esc(t.booking.charAt(0).toUpperCase() + t.booking.slice(1)) : "") + (https(t.bookingUrl) ? " · " + a(t.bookingUrl, esc(host(t.bookingUrl)) + " ↗") : "")) +
       factRow("clock", "Tempo di visita", t.duration ? "Circa " + M.dur(t.duration) : "") + '</div>' + (t.fact ? '<p class="fact"><b>Lo sapevi?</b> ' + esc(t.fact) + '</p>' : "") +
       '<p class="links">' + (https(t.url) ? a(t.url, ic("ext") + "Sito ufficiale", "btn sm") : "") + a("https://www.google.com/maps/search/?api=1&query=" + enc(t.name), ic("pin") + "Google Maps", "btn sm") + gbtn(t.name + " orari biglietti") + '</p>' +
-      srcLine(t.sources) + '</div>').join("") + foot();
+      srcLine(t.sources) + '</div>', null, "#7E57C2")).join("") + foot();
 }
 
 /* ---------- impaginazione ---------- */
@@ -382,18 +408,19 @@ function vAiuto() {
     step(1, "Scegli il giorno", `In alto, in quasi tutte le sezioni, ci sono quattro pulsanti: Ven 1, Sab 2, Dom 3, Lun 4. Toccane uno: orari, aperture, avvisi e tempi dei mezzi diventano quelli di quel giorno. Subito sotto c'è l'avviso del giorno: leggilo sempre.`) +
     step(2, "Di' da dove parti", `Nella sezione Itinerario tocca «Scegli». Puoi indicare una zona, una fermata, un luogo della guida, oppure incollare il link di Google Maps dell'alloggio.` + (canGeo() ? ` Qui puoi anche toccare «Usa la mia posizione».` : "") + ` Il punto resta salvato solo sul tuo dispositivo.`) +
     step(3, "Costruisci la giornata", `Con «Tappa per tappa» scegli tu ogni fermata. Con «Proposta dell'app» indichi ritmo, età, interessi e spesa: la giornata la propone la guida, poi la ritocchi come vuoi.`) +
-    '<h3 class="sec">Le etichette</h3><div class="card"><ul class="lgd">' +
+    step(4, "Apri solo quello che ti serve", `Nelle pagine gli elenchi sono raccolti in sezioni chiuse: tocca il titolo per aprirne una, toccalo di nuovo per richiuderla. Il numero accanto al titolo dice quante voci contiene.`) +
+    acc("aiuto-etichette", "Le etichette", '<div class="card"><ul class="lgd">' +
     `<li><span class="bdg p1">Imperdibile</span> <span class="bdg p2">Molto consigliato</span> <span class="bdg p3">Chicca</span><br>Quanto conta il luogo: da non perdere, da fare se c'è tempo, piccola scoperta.</li>` +
     `<li><span class="bdg ok">10:00-18:00</span><br>Aperto nel giorno scelto, con il suo orario.</li>` +
     `<li><span class="bdg no">Chiuso</span> <span class="bdg no">Posti esauriti</span><br>Quel giorno non ci si va: cambia giorno o scegli un altro luogo.</li>` +
     `<li><span class="bdg dub">da ricontrollare</span><br>L'orario di quel giorno non è confermato da una fonte ufficiale. Prima di andare guarda il sito del luogo, che trovi nella scheda.</li>` +
     `<li><span class="bdg dub">` + ic("alert") + `avviso</span><br>C'è una nota importante per quel giorno, per esempio una chiusura anticipata o pochi posti. Apri la scheda per leggerla.</li>` +
     `<li><span class="bdg free">Gratis</span><br>Ingresso libero.</li>` +
-    '</ul></div>' +
-    '<h3 class="sec">Sezione per sezione</h3>' +
+    '</ul></div>', null, "#F3B61F") +
+    acc("aiuto-sezioni", "Sezione per sezione",
     card("home", "vesuvio", "#1583D6", "Inizio", [
       `Il riepilogo del viaggio: i quattro giorni, ognuno con il suo avviso.`,
-      `«Da prenotare prima»: i luoghi dove i posti finiscono, con il link per prenotare.`,
+      `«Da prenotare prima»: i luoghi dove i posti finiscono, con il link per prenotare. Tocca il titolo per aprirlo.`,
       `«La città, zona per zona»: tocca una zona per vedere i suoi luoghi.`,
       `«Come è fatta Napoli»: poche righe per orientarsi.`]) +
     card("itinerario", "mappa", "#C8372D", "Itinerario", [
@@ -421,8 +448,8 @@ function vAiuto() {
       `Come arrivare in centro, biglietti, ascensori e scale mobili, taxi, app utili, scioperi e modifiche. In fondo, i siti ufficiali dei trasporti.`,
       `«Stazioni dell'arte»: le fermate della metro che valgono una visita.`]) +
     card("eta", "pallone", "#1583D6", "Per età", [
-      `I luoghi più adatti alla bambina di quasi 7 anni e ai ragazzi di 13 e 15, con il perché.`,
-      `Dove correre e giocare, e le soste semplici per quando si è stanchi.`,
+      `In alto scegli «Bimba» o «Ragazzi»: vedi solo i consigli e i luoghi per chi hai scelto. La scelta resta salvata.`,
+      `Per la bambina: i luoghi più adatti con il perché, i negozi, dove correre e giocare, le soste semplici.`,
       `Per i ragazzi: negozi di calcio, sneakers, fumetti, musica e negozi storici, poi i luoghi divisi per tema.`]) +
     card("curiosita", "corno", "#8E5CF0", "Curiosità", [
       `Leggende, simboli, scorci e modi di dire: storie brevi da raccontare mentre si cammina.`]) +
@@ -431,15 +458,15 @@ function vAiuto() {
       `«Piano B»: i luoghi al coperto aperti nel giorno scelto, per quando piove o fa freddo.`,
       `Vestiti e scarpe, sicurezza, numeri utili, piccole regole locali, cosa succede in questi giorni.`]) +
     card("gite", "treno", "#7E57C2", "Gite", [
-      `Ercolano, Pompei e Reggia di Caserta senza auto: come si arriva, orari, prezzi e se conviene.`]) +
-    '<h3 class="sec">Da sapere</h3><div class="card"><ul>' + [
+      `Ercolano, Pompei e Reggia di Caserta senza auto: come si arriva, orari, prezzi e se conviene.`]), 9, "#1583D6") +
+    acc("aiuto-sapere", "Da sapere", '<div class="card"><ul>' + [
       `I tempi di viaggio sono stime: a piedi e con metro e funicolari. I bus non sono calcolati. Per il percorso preciso usa sempre «Maps».`,
       `Punto di partenza e itinerari restano salvati solo su questo telefono o computer: nessun altro li vede, e su un altro dispositivo non ci sono. Per passarli a qualcuno usa «Copia l'itinerario».`,
       `I dati sono stati raccolti il ` + esc(G.updatedText) + `. Posti liberi, orari e prezzi possono cambiare: il sito ufficiale di ogni luogo è nella sua scheda.`,
       `Luoghi, locali, eventi, linee, gite e curiosità hanno due pulsanti per ricontrollare: «Sito ufficiale», quando esiste, e «Cerca su Google», che apre una ricerca già scritta. Usali prima di muoverti, soprattutto per eventi e orari delle feste.`,
       `I link a Maps, siti ufficiali, ricerche e prenotazioni si aprono in una nuova scheda e hanno bisogno di internet.`,
       `Se il telefono usa il tema scuro, anche la guida diventa scura.`,
-      `Esiste anche la versione in PDF, da stampare o da tenere sul telefono: ha le stesse schede e, al posto del creatore di itinerari, tabelle e pagine da compilare a mano.`].map(l => '<li>' + l + '</li>').join("") + '</ul><p style="margin-top:12px">' + pdfBtn(ic("copy") + (onSite ? "Scarica il PDF" : "Apri il PDF ↗"), "btn sm") + '</p></div>' + foot();
+      `Esiste anche la versione in PDF, da stampare o da tenere sul telefono: ha le stesse schede e, al posto del creatore di itinerari, tabelle e pagine da compilare a mano.`].map(l => '<li>' + l + '</li>').join("") + '</ul><p style="margin-top:12px">' + pdfBtn(ic("copy") + (onSite ? "Scarica il PDF" : "Apri il PDF ↗"), "btn sm") + '</p></div>', null, "#2F9E6B") + foot();
 }
 
 const VIEWS = { home: vHome, itinerario: vItinerario, luoghi: vLuoghi, mangiare: vMangiare, muoversi: vMuoversi, eta: vEta, curiosita: vCuriosita, pratico: vPratico, gite: vGite, aiuto: vAiuto };
@@ -480,6 +507,15 @@ document.addEventListener("click", e => {
   else if (A === "open") { S.back = S.sheet && S.sheet.t !== "item" ? S.sheet : null; S.sheet = { t: "item", id }; }
   else if (A === "fl" || A === "ff") { S[A][k] = !S[A][k]; }
   else if (A === "mode") { S.mode = v; }
+  else if (A === "acc") {
+    /* apre o chiude; dal pulsante in fondo («Chiudi») riporta in vista il titolo della sezione */
+    S.open[k] = !S.open[k]; S.accNew = S.open[k] ? k : null; render(true); S.accNew = null;
+    const sec = document.getElementById("acc-" + k), head = sec && sec.querySelector(".acch");
+    if (sec && el.dataset.up) sec.scrollIntoView({ block: "start" });
+    if (head) try { head.focus({ preventScroll: true }); } catch (err) { /* il fuoco non è indispensabile */ }
+    return;
+  }
+  else if (A === "eta") { S.eta = v === "teen" ? "teen" : "kid"; if (el.dataset.top) keep = false; }
   else if (A === "start-open") { S.sheet = { t: "start" }; }
   else if (A === "start-set") {
     const t = el.dataset.t, z = ZONE[id], s = G.net.stations.find(x => x.id === id), p = IT[id];
