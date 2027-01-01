@@ -247,3 +247,15 @@ textarea.copybox{width:100%;min-height:220px;border-radius:12px;border:1.5px sol
 .daywarn{flex-basis:100%;display:flex;gap:6px;align-items:flex-start;font-size:13px;line-height:1.35;color:var(--dub,#8a5a00);margin:1px 0 4px}
 .daywarn svg{width:15px;height:15px;flex:none;margin-top:2px}
 .bdg svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+
+/* come si usa */
+.helpb{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--chip);color:var(--ink);font:800 19px/1 var(--fd);cursor:pointer}
+.how{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:var(--r-l);padding:14px 16px;box-shadow:var(--sh1);margin-bottom:10px}
+.how .hn{flex:none;width:34px;height:34px;border-radius:50%;background:#C8372D;color:#fff;font:800 17px/34px var(--fd);text-align:center}
+.how b{font:700 17px/1.25 var(--fd)}
+.how p{margin:4px 0 0;font-size:15px;color:var(--ink2);line-height:1.5}
+.hh{display:flex;align-items:center;gap:10px}
+.hic svg{width:17px;height:17px;vertical-align:-3px}
+.card ul.lgd{list-style:none;padding-left:0;gap:11px}
+.card ul.lgd li{line-height:1.75}
+.card li b{color:var(--ink)}

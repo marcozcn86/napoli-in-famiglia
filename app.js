@@ -18,7 +18,7 @@ const CAT1 = { pizzeria: "Pizzeria", trattoria: "Trattoria", street: "Street foo
 const TAG = { arte: "Arte", storia: "Storia", sotterranei: "Sotterranei", misteri: "Misteri", panorama: "Panorami", tramonto: "Tramonto", foto: "Foto", calcio: "Calcio e Maradona", streetart: "Street art", pop: "Cultura pop", scienza: "Scienza", natura: "Natura", gioco: "Gioco", mare: "Mare", natale: "Presepi e Natale", artigiani: "Artigiani", shopping: "Shopping", chiese: "Chiese", castelli: "Castelli", gratis: "Gratis", metroarte: "Metro dell'arte" };
 const TYPEILL = { museo: "colonne", monumento: "guglia", chiesa: "cupola", piazza: "guglia", belvedere: "vesuvio", parco: "pino", strada: "vicolo", "street art": "spray", sotterraneo: "lanterna", castello: "castello", stazione: "metro", bottega: "pulcinella", altro: "corno" };
 const CATILL = { pizzeria: "pizza", trattoria: "pasta", street: "cuoppo", dolce: "sfogliatella" };
-const TABS = [["home", "Inizio", "vesuvio"], ["itinerario", "Itinerario", "mappa"], ["luoghi", "Luoghi", "colonne"], ["mangiare", "Mangiare", "pizza"], ["muoversi", "Muoversi", "funicolare"], ["eta", "Per età", "pallone"], ["curiosita", "Curiosità", "corno"], ["pratico", "Pratico", "scudo"], ["gite", "Gite", "treno"]];
+const TABS = [["home", "Inizio", "vesuvio"], ["itinerario", "Itinerario", "mappa"], ["luoghi", "Luoghi", "colonne"], ["mangiare", "Mangiare", "pizza"], ["muoversi", "Muoversi", "funicolare"], ["eta", "Per età", "pallone"], ["curiosita", "Curiosità", "corno"], ["pratico", "Pratico", "scudo"], ["gite", "Gite", "treno"], ["aiuto", "Come si usa", "libro"]];
 const illOf = p => p.kind === "food" ? CATILL[p.cat] : (p.ill && D.has(p.ill) ? p.ill : (p.tags || []).includes("calcio") ? "pallone" : (p.tags || []).includes("natale") && p.type === "strada" ? "stella" : TYPEILL[p.type] || "corno");
 const colorOf = p => (ZONE[p.zone] || {}).color || "#1583D6";
 const hex = c => { const n = parseInt(c.replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -94,6 +94,7 @@ function vHome() {
   const n = G.places.length, f = G.food.length;
   return '<section class="hero">' + D.golfo() + '<div class="txt"><h2>Napoli in<br>quattro giorni</h2><p>Guida pratica per una famiglia senza auto, dal 1° al 4 gennaio 2027.</p></div></section>' + dayBar() +
     '<button class="tile" data-a="tab" data-id="itinerario" style="background:' + grad("#C8372D") + ';width:100%;min-height:104px;margin-bottom:6px"><b>Crea il tuo itinerario</b><small>Scegli da dove parti e aggiungi le tappe, oppure fatti fare una proposta</small>' + ill("mappa") + '</button>' +
+    '<button class="tile" data-a="tab" data-id="aiuto" style="background:' + grad("#1583D6") + ';width:100%;min-height:84px;margin:6px 0"><b>Come si usa la guida</b><small>Due minuti: dove trovare le cose e come creare la giornata</small>' + ill("libro") + '</button>' +
     '<h3 class="sec">Da prenotare prima</h3><p class="secsub">Nei giorni di festa i posti finiscono: questi vanno fissati in anticipo.</p>' + blocks(G.book, "#C8372D") +
     '<h3 class="sec">La città, zona per zona</h3><p class="secsub">' + n + ' luoghi in ' + G.zones.length + ' zone. Tocca una zona per vedere cosa c\'è.</p><div class="grid">' +
     G.zones.map(z => { const k = G.places.filter(p => p.zone === z.id).length; return '<button class="tile" data-a="zone" data-id="' + z.id + '" style="background:' + grad(z.color) + '"><b>' + esc(z.short) + '</b><small>' + k + (k === 1 ? " luogo" : " luoghi") + '</small>' + ill(z.ill) + '</button>'; }).join("") + '</div>' +
@@ -274,7 +275,7 @@ function listStart() {
 }
 function sheetStart() {
   return '<div class="sh-plain"><h3>Da dove parti</h3><button class="sh-x" data-a="close" aria-label="Chiudi">' + ic("x") + '</button></div><div class="sh-body" style="padding-top:0">' +
-    '<p class="secsub">La pagina non può leggere la posizione del telefono: il punto lo scegli tu. Resta salvato solo su questo dispositivo.</p>' +
+    (canGeo() ? '<p class="secsub">Scegli tu il punto, oppure usa la posizione del telefono. Resta salvato solo su questo dispositivo.</p><div class="card"><h4>Dove sei adesso</h4><p>Il telefono ti chiede il permesso. La posizione serve solo a calcolare i tempi e resta su questo dispositivo.</p><p id="geo-msg" class="src" role="status"></p><button class="btn primary" data-a="start-gps">' + ic("pin") + 'Usa la mia posizione</button></div>' : '<p class="secsub">Qui la pagina non può leggere la posizione del telefono: il punto lo scegli tu. Resta salvato solo su questo dispositivo.</p>') +
     '<div class="card"><h4>Il tuo alloggio, con un link di Google Maps</h4><p>In Google Maps apri l\'alloggio, tocca Condividi e copia il link; se il link è corto (maps.app.goo.gl) aprilo nel browser e copia l\'indirizzo completo dalla barra. Vanno bene anche le coordinate, per esempio 40.8518, 14.2681.</p>' +
     '<label class="fld"><span>Nome</span><input type="text" id="base-name" value="' + esc((S.base && S.base.custom && S.base.name) || "Il nostro alloggio") + '" autocomplete="off"></label>' +
     '<label class="fld"><span>Link o coordinate</span><input type="text" id="base-link" placeholder="Incolla qui" autocomplete="off"></label>' +
@@ -353,12 +354,82 @@ function vGite() {
 }
 
 /* ---------- impaginazione ---------- */
-const VIEWS = { home: vHome, itinerario: vItinerario, luoghi: vLuoghi, mangiare: vMangiare, muoversi: vMuoversi, eta: vEta, curiosita: vCuriosita, pratico: vPratico, gite: vGite };
+/* ---------- Come si usa ---------- */
+/* la posizione del telefono si può chiedere solo su un sito https aperto direttamente (non dentro un riquadro, non da file) */
+const canGeo = () => { try { return !!navigator.geolocation && window.isSecureContext === true && window.top === window.self; } catch (e) { return false; } };
+function vAiuto() {
+  const hi = n => '<span class="hic">' + ic(n) + '</span>';
+  const step = (n, t, x) => '<div class="how"><span class="hn">' + n + '</span><div><b>' + t + '</b><p>' + x + '</p></div></div>';
+  const card = (tab, art, color, title, lines) => '<div class="card z" style="--c:' + color + '"><h4 class="hh"><span class="pt sm" style="background:' + grad(color) + '">' + ill(art) + '</span>' + title + '</h4><ul>' + lines.map(l => '<li>' + l + '</li>').join("") + '</ul><p style="margin-top:10px"><button class="btn sm" data-a="tab" data-id="' + tab + '">Apri «' + title + '»</button></p></div>';
+  return band("#1583D6", "Come si usa la guida", "Due minuti per capire dove trovare le cose e come costruire la giornata.", "libro") +
+    '<h3 class="sec">Si parte così</h3>' +
+    step(1, "Scegli il giorno", `In alto, in quasi tutte le sezioni, ci sono quattro pulsanti: Ven 1, Sab 2, Dom 3, Lun 4. Toccane uno: orari, aperture, avvisi e tempi dei mezzi diventano quelli di quel giorno. Subito sotto c'è l'avviso del giorno: leggilo sempre.`) +
+    step(2, "Di' da dove parti", `Nella sezione Itinerario tocca «Scegli». Puoi indicare una zona, una fermata, un luogo della guida, oppure incollare il link di Google Maps dell'alloggio.` + (canGeo() ? ` Qui puoi anche toccare «Usa la mia posizione».` : "") + ` Il punto resta salvato solo sul tuo dispositivo.`) +
+    step(3, "Costruisci la giornata", `Con «Tappa per tappa» scegli tu ogni fermata. Con «Proposta dell'app» indichi ritmo, età, interessi e spesa: la giornata la propone la guida, poi la ritocchi come vuoi.`) +
+    '<h3 class="sec">Le etichette</h3><div class="card"><ul class="lgd">' +
+    `<li><span class="bdg p1">Imperdibile</span> <span class="bdg p2">Molto consigliato</span> <span class="bdg p3">Chicca</span><br>Quanto conta il luogo: da non perdere, da fare se c'è tempo, piccola scoperta.</li>` +
+    `<li><span class="bdg ok">10:00-18:00</span><br>Aperto nel giorno scelto, con il suo orario.</li>` +
+    `<li><span class="bdg no">Chiuso</span> <span class="bdg no">Posti esauriti</span><br>Quel giorno non ci si va: cambia giorno o scegli un altro luogo.</li>` +
+    `<li><span class="bdg dub">da ricontrollare</span><br>L'orario di quel giorno non è confermato da una fonte ufficiale. Prima di andare guarda il sito del luogo, che trovi nella scheda.</li>` +
+    `<li><span class="bdg dub">` + ic("alert") + `avviso</span><br>C'è una nota importante per quel giorno, per esempio una chiusura anticipata o pochi posti. Apri la scheda per leggerla.</li>` +
+    `<li><span class="bdg free">Gratis</span><br>Ingresso libero.</li>` +
+    '</ul></div>' +
+    '<h3 class="sec">Sezione per sezione</h3>' +
+    card("home", "vesuvio", "#1583D6", "Inizio", [
+      `Il riepilogo del viaggio: i quattro giorni, ognuno con il suo avviso.`,
+      `«Da prenotare prima»: i luoghi dove i posti finiscono, con il link per prenotare.`,
+      `«La città, zona per zona»: tocca una zona per vedere i suoi luoghi.`,
+      `«Come è fatta Napoli»: poche righe per orientarsi.`]) +
+    card("itinerario", "mappa", "#C8372D", "Itinerario", [
+      `In alto scegli punto di partenza, ora di partenza e passo a piedi (lento, da famiglia, svelto).`,
+      `<b>Tappa per tappa.</b> «Aggiungi la prima tappa» apre «Cosa c'è vicino»: i luoghi in ordine di tempo di viaggio da dove ti trovi, con l'ora di arrivo e l'orario di apertura. Ogni tappa nuova si calcola dall'ultima. «Aggiungi sosta per mangiare» fa lo stesso con i locali.`,
+      `<b>Proposta dell'app.</b> Scegli ritmo (calmo, medio, pieno), per chi è pensata, interessi, pioggia, poche salite, spesa, quanto spostarsi e quali pasti; poi tocca «Crea la proposta». Se non ti convince, «Rifai la giornata».`,
+      `<b>I pulsanti di ogni tappa.</b> ` + hi("minus") + ` e ` + hi("plus") + ` tolgono o aggiungono 15 minuti alla visita. ` + hi("info") + ` apre la scheda. ` + hi("swap") + ` cambia la tappa con un'altra. ` + hi("up") + ` e ` + hi("down") + ` la spostano prima o dopo. ` + hi("trash") + ` la toglie.`,
+      `Tra una tappa e l'altra leggi come andare: a piedi, oppure con metro e funicolare, con i minuti. «Maps» apre il percorso preciso.`,
+      `Un avviso compare se all'arrivo il luogo è chiuso, se la visita non ci sta o se una linea è ferma a quell'ora.`,
+      `In fondo trovi ora di fine giornata, minuti a piedi e spesa in cinque per ingressi e pasti. «Copia l'itinerario» lo trasforma in testo da incollare in una chat. «Tutto il giro su Maps» apre il percorso completo.`,
+      `Ogni giorno ha il suo itinerario: cambi giorno, cambi giornata.`]) +
+    card("luoghi", "colonne", "#C8372D", "Luoghi", [
+      `Tutti i ` + G.places.length + ` luoghi, divisi per zona.`,
+      `Cerca per nome, oppure filtra per zona e per tema: arte, sotterranei, panorami, calcio e Maradona, presepi e altri.`,
+      `Pulsanti rapidi, che si possono sommare: «Aperto» nel giorno scelto, «Imperdibili», «Al coperto», «Gratis», «Per la bimba», «Per i ragazzi».`,
+      `Tocca un luogo per la scheda: indirizzo e fermata, Google Maps, orari dei quattro giorni, prezzi e sconti per i minori, prenotazione e sito ufficiale, durata, per chi è adatto, fatica, una curiosità e le fonti.`,
+      `Dalla scheda, «Aggiungi a…» lo mette nell'itinerario del giorno scelto.`]) +
+    card("mangiare", "pizza", "#E0762B", "Mangiare", [
+      G.food.length + ` indirizzi: pizzerie, trattorie, street food, dolci e caffè.`,
+      `Filtra per categoria e per zona. Pulsanti rapidi: «Aperto» nel giorno scelto, «Solo €» per spendere poco, «Senza glutine».`,
+      `Nella scheda: cosa ordinare, spesa a persona, attesa tipica, se si prenota, note per i bambini.`,
+      `Nei giorni di festa molti orari dei locali sono «da ricontrollare»: conviene telefonare prima.`]) +
+    card("muoversi", "funicolare", "#1C5FB8", "Muoversi", [
+      `Metro e funicolari con gli orari del giorno scelto. Le linee ferme sono in evidenza.`,
+      `Come arrivare in centro, biglietti, ascensori e scale mobili, taxi, app utili, scioperi e modifiche.`,
+      `«Stazioni dell'arte»: le fermate della metro che valgono una visita.`]) +
+    card("eta", "pallone", "#1583D6", "Per età", [
+      `I luoghi più adatti alla bambina di quasi 7 anni e ai ragazzi di 13 e 15, con il perché.`,
+      `Dove correre e giocare, e le soste semplici per quando si è stanchi.`]) +
+    card("curiosita", "corno", "#8E5CF0", "Curiosità", [
+      `Leggende, simboli, scorci e modi di dire: storie brevi da raccontare mentre si cammina.`]) +
+    card("pratico", "scudo", "#2F9E6B", "Pratico", [
+      `Alba e tramonto dei quattro giorni, meteo e allerte.`,
+      `«Piano B»: i luoghi al coperto aperti nel giorno scelto, per quando piove o fa freddo.`,
+      `Vestiti e scarpe, sicurezza, numeri utili, piccole regole locali, cosa succede in questi giorni.`]) +
+    card("gite", "treno", "#7E57C2", "Gite", [
+      `Ercolano, Pompei e Reggia di Caserta senza auto: come si arriva, orari, prezzi e se conviene.`]) +
+    '<h3 class="sec">Da sapere</h3><div class="card"><ul>' + [
+      `I tempi di viaggio sono stime: a piedi e con metro e funicolari. I bus non sono calcolati. Per il percorso preciso usa sempre «Maps».`,
+      `Punto di partenza e itinerari restano salvati solo su questo telefono o computer: nessun altro li vede, e su un altro dispositivo non ci sono. Per passarli a qualcuno usa «Copia l'itinerario».`,
+      `I dati sono stati raccolti il ` + esc(G.updatedText) + `. Posti liberi, orari e prezzi possono cambiare: il sito ufficiale di ogni luogo è nella sua scheda.`,
+      `I link a Maps, siti ufficiali e prenotazioni si aprono in una nuova scheda e hanno bisogno di internet.`,
+      `Se il telefono usa il tema scuro, anche la guida diventa scura.`,
+      `Esiste anche la versione in PDF, da stampare o da tenere sul telefono: ha le stesse schede e, al posto del creatore di itinerari, tabelle e pagine da compilare a mano.`].map(l => '<li>' + l + '</li>').join("") + '</ul></div>' + foot();
+}
+
+const VIEWS = { home: vHome, itinerario: vItinerario, luoghi: vLuoghi, mangiare: vMangiare, muoversi: vMuoversi, eta: vEta, curiosita: vCuriosita, pratico: vPratico, gite: vGite, aiuto: vAiuto };
 function render(keepScroll) {
   const sh = document.querySelector(".sheet"), shTop = sh ? sh.scrollTop : 0, y = window.scrollY;
   let sheet = "";
   if (S.sheet) sheet = '<div class="scrim" data-a="close-bg"><div class="sheet" role="dialog" aria-modal="true">' + (S.sheet.t === "item" ? sheetItem(IT[S.sheet.id]) : S.sheet.t === "add" ? sheetAdd() : S.sheet.t === "start" ? sheetStart() : '<div class="sh-plain"><h3>Copia l\'itinerario</h3><button class="sh-x" data-a="close" aria-label="Chiudi">' + ic("x") + '</button></div><div class="sh-body" style="padding-top:0"><p class="secsub">Seleziona il testo e copialo.</p><textarea class="copybox" id="copybox" readonly>' + esc(planText()) + '</textarea></div>') + '</div></div>';
-  document.getElementById("app").innerHTML = '<header class="top"><div class="wrap"><div class="brand"><span class="logo">' + ill("vesuvio") + '</span><div class="grow"><h1>Napoli in famiglia</h1><p>1-4 gennaio 2027 · senza auto · ' + esc(dayName(S.day).long) + '</p></div></div><nav class="tabs" aria-label="Sezioni">' +
+  document.getElementById("app").innerHTML = '<header class="top"><div class="wrap"><div class="brand"><span class="logo">' + ill("vesuvio") + '</span><div class="grow"><h1>Napoli in famiglia</h1><p>1-4 gennaio 2027 · senza auto · ' + esc(dayName(S.day).long) + '</p></div><button class="helpb" data-a="tab" data-id="aiuto" aria-label="Come si usa la guida">?</button></div><nav class="tabs" aria-label="Sezioni">' +
     TABS.map(t => '<button class="tab" data-a="tab" data-id="' + t[0] + '"' + (S.tab === t[0] ? ' aria-current="page"' : "") + '><span class="ti">' + ill(t[2]) + '</span>' + t[1] + '</button>').join("") + '</nav></div><div class="maiolica"></div></header>' + (G.prova ? '<p style="margin:0;padding:8px 18px;background:#B3261A;color:#fff;font-weight:800;text-align:center">DATI DI PROVA: versione incompleta, non usare</p>' : "") + '<main class="wrap" style="padding-top:12px">' + (VIEWS[S.tab] || vHome)() + '</main>' + sheet + (S.toast ? '<div class="toast" role="status">' + esc(S.toast) + '</div>' : "");
   if (keepScroll) { window.scrollTo(0, y); const s2 = document.querySelector(".sheet"); if (s2 && S.sheetKeep) s2.scrollTop = shTop; } else window.scrollTo(0, 0);
   const cur = document.querySelector('.tab[aria-current="page"]'); if (cur && cur.scrollIntoView && !keepScroll) cur.scrollIntoView({ inline: "center", block: "nearest" });
@@ -401,6 +472,19 @@ document.addEventListener("click", e => {
     if (!c) { msg.textContent = "Non trovo le coordinate in questo testo. Apri il link nel browser e copia l'indirizzo completo, oppure scegli la fermata più vicina qui sotto."; return; }
     if (c.far) { msg.textContent = "Questo punto è fuori Napoli: controlla il link."; return; }
     setStart({ name: (document.getElementById("base-name").value || "Il nostro alloggio").slice(0, 40), lat: c.lat, lng: c.lng, alt: nearestAlt(c), custom: true });
+  }
+  else if (A === "start-gps") {
+    const say = t => { const m = document.getElementById("geo-msg"); if (m) m.textContent = t; };
+    say("Cerco la posizione: il telefono può chiedere il permesso…");
+    try {
+      navigator.geolocation.getCurrentPosition(pos => {
+        if (!S.sheet || S.sheet.t !== "start") return; // scheda chiusa nel frattempo
+        const c = { lat: pos.coords.latitude, lng: pos.coords.longitude }, now = new Date();
+        if (c.lat < 40.7 || c.lat > 41 || c.lng < 14 || c.lng > 14.5) return say("Risulti fuori Napoli: scegli una zona o una fermata qui sotto.");
+        setStart({ name: "La mia posizione (ore " + M.fmt(now.getHours() * 60 + now.getMinutes()) + ")", lat: c.lat, lng: c.lng, alt: nearestAlt(c), gps: true }); save(); render(true);
+      }, err => say(err && err.code === 1 ? "Permesso negato. Puoi darlo dalle impostazioni del browser, oppure scegliere una zona o una fermata qui sotto." : "Posizione non trovata. Riprova all'aperto, oppure scegli una zona o una fermata qui sotto."), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+    } catch (err) { say("Posizione non disponibile: scegli una zona o una fermata qui sotto."); }
+    return;
   }
   else if (A === "add-open") { S.add = { kind: v || "place", at: null, f: { openNow: true }, q: "" }; S.sheet = { t: "add" }; }
   else if (A === "swap") { S.add = { kind: IT[pl.stops[i].id].kind, at: i, f: { openNow: true }, q: "" }; S.sheet = { t: "add" }; }
